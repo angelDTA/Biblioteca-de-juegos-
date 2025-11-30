@@ -1,29 +1,36 @@
 {
   "expo": {
-    "name": "Producto-integrador-apps",
-    "slug": "Producto-integrador-apps",
+    "name": "GameHub",
+    "slug": "gamehub",
     "version": "1.0.0",
     "orientation": "portrait",
-    "icon": "./assets/icon.png",
+    "icon": "./assets/GAME.png",
+    "scheme": "gamehub",
     "userInterfaceStyle": "light",
-    "newArchEnabled": true,
     "splash": {
       "image": "./assets/splash-icon.png",
       "resizeMode": "contain",
       "backgroundColor": "#ffffff"
     },
     "ios": {
-      "supportsTablet": true
+      "supportsTablet": true,
+      "bundleIdentifier": "com.diego.gamehub"
     },
     "android": {
+      "package": "com.diego.gamehub",
       "adaptiveIcon": {
-        "foregroundImage": "./assets/adaptive-icon.png",
+        "foregroundImage": "./assets/GAME.png",
         "backgroundColor": "#ffffff"
       },
       "edgeToEdgeEnabled": true
     },
     "web": {
       "favicon": "./assets/favicon.png"
+    },
+    "extra": {
+      "eas": {
+        "projectId": "9a5edc0b-63fe-41e0-a145-133cf187d859"
+      }
     }
   }
 }

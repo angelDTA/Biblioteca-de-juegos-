@@ -15,35 +15,35 @@ export default function GameCard({ game, onPress }) {
 const styles = StyleSheet.create({
   card: {
     flexDirection: "row",
-    padding: 12, // Aumentamos el padding
-    marginVertical: 8, // Aumentamos el margen vertical
-    backgroundColor: "#1c1c1c", // Un gris más oscuro para la tarjeta
-    borderRadius: 15, // ¡El toque "redondeado" de la tarjeta!
+    padding: 12, 
+    marginVertical: 8, 
+    backgroundColor: "#1c1c1c", 
+    borderRadius: 15, 
     alignItems: "center",
     shadowColor: "#000",
     shadowOffset: { width: 0, height: 4 },
     shadowOpacity: 0.3,
     shadowRadius: 5,
-    elevation: 8, // Sombra para Android
+    elevation: 8, 
   },
   image: { 
     width: 65, 
     height: 65, 
-    borderRadius: 32.5, // ¡Esto hace la imagen perfectamente redonda! (Mitad de ancho/alto)
+    borderRadius: 32.5, 
     marginRight: 15, 
     borderWidth: 2,
-    borderColor: '#4c8bf5' // Borde con el color principal
+    borderColor: '#4c8bf5' 
   },
   textContainer: {
-    flex: 1, // Asegura que el texto use el espacio restante
+    flex: 1, 
   },
   title: { 
     color: "white", 
-    fontSize: 18, // Título un poco más grande
+    fontSize: 18, 
     fontWeight: "bold" 
   },
   sub: { 
-    color: "#999", // Subtexto más suave
+    color: "#999", 
     fontSize: 13,
     marginTop: 2
   },

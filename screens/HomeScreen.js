@@ -1,10 +1,7 @@
 import { View, Text, StyleSheet, TouchableOpacity, ImageBackground } from "react-native";
 
-// 🚨 RUTA LOCAL: Usamos require() para cargar tu imagen
-// Ajusta la cantidad de "../" si tu estructura es diferente.
 const BG_IMAGE_LOCAL = require('../assets/kratos.jpg'); 
 
-// Componente de Tarjeta de Opción (reutilizable)
 const OptionCard = ({ title, subtitle, icon, onPress }) => (
     <TouchableOpacity style={styles.card} onPress={onPress}>
         <Text style={styles.cardIcon}>{icon}</Text>
@@ -15,17 +12,15 @@ const OptionCard = ({ title, subtitle, icon, onPress }) => (
 
 export default function HomeScreen({ navigation }) {
   return (
-    // Usamos la variable local en 'source'
     <ImageBackground source={BG_IMAGE_LOCAL} style={styles.container}> 
       <View style={styles.overlay} /> 
 
       <View style={styles.content}>
-        <Text style={styles.mainTitle}>🎮 Sinopsis Gamer</Text>
+        <Text style={styles.mainTitle}>Sinopsis Gamer</Text>
         <Text style={styles.mainSubtitle}>Organiza y explora tu estantería digital.</Text>
 
         <View style={styles.cardsContainer}>
             
-            {/* Tarjeta 1: Explorar Juegos */}
             <OptionCard
                 title="Explorar Juegos"
                 subtitle="Ver el catálogo completo con el buscador."
@@ -33,12 +28,11 @@ export default function HomeScreen({ navigation }) {
                 onPress={() => navigation.navigate("Games")}
             />
 
-            {/* Tarjeta 2: Favoritos */}
             <OptionCard
                 title="Mi Estantería"
                 subtitle="Accede a tus títulos favoritos guardados."
                 icon="⭐"
-                onPress={() => navigation.navigate("Favorites")}
+                onPress={() => navigation.navigate("Favoritos")}
             />
         </View>
       </View>

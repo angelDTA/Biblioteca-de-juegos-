@@ -1,206 +1,253 @@
-import { View, Text, StyleSheet, Image, ScrollView, TouchableOpacity, Alert, ActivityIndicator } from "react-native";
+import React, { useState, useEffect } from 'react';
+import { View, Text, StyleSheet, ScrollView, ActivityIndicator, Image, Dimensions, FlatList, TouchableOpacity } from 'react-native';
 import AsyncStorage from "@react-native-async-storage/async-storage";
-import { useEffect, useState } from "react";
-import axios from "axios";
+import { MaterialCommunityIcons } from '@expo/vector-icons';
 
-// 🚨 RECUERDA: Reemplaza "TU_CLAVE_RAWG_AQUI"
-const RAWG_API_KEY = "0cd419c50a144737ab5f74ae8fbdde02"; 
+const RAWG_API_KEY = "0cd419c50a144737ab5f74ae8fbdde02";
 
-// 🚨 URL DE GOOGLE APPS SCRIPT: Usamos la URL que acabas de generar
-const GOOGLE_TRANSLATE_URL = "https://script.google.com/macros/s/AKfycbzgLk_0CWPT1ZwNByeUToF4h23CSeKvwBwmrThmFjBzRIp3mqXSFPQJkqbHmdCPTRWY/exec";
+const { width } = Dimensions.get('window');
 
+const ReviewCard = ({ review }) => {
+    const renderStars = (rating) => {
+        const stars = [];
+        for (let i = 1; i <= 5; i++) {
+            stars.push(
+                <MaterialCommunityIcons
+                    key={i}
+                    name={i <= rating ? "star" : "star-outline"}
+                    size={18}
+                    color="#FFD700"
+                    style={{ marginRight: 2 }}
+                />
+            );
+        }
+        return <View style={{ flexDirection: 'row' }}>{stars}</View>;
+    };
 
-export default function DetailsScreen({ route }) {
-  const { game } = route.params; 
-  
-  const [detailedGame, setDetailedGame] = useState(null);
-  const [loading, setLoading] = useState(true);
-  const [isFavorite, setIsFavorite] = useState(false);
-  const [favorites, setFavorites] = useState([]);
-  const [translationLoading, setTranslationLoading] = useState(false); 
-
-
-  useEffect(() => {
-    loadFavorites();
-    fetchGameDetails();
-  }, []);
-
-  // --- Función de Traducción (Usando Google Apps Script) ---
-  const translateText = async (text) => {
-    setTranslationLoading(true);
-    try {
-      // Usamos POST para enviar la data
-      const response = await axios.post(GOOGLE_TRANSLATE_URL, {
-        q: text, // Texto a traducir
-        target: "es", // Idioma destino
-      });
-
-      setTranslationLoading(false);
-      
-      // ✅ La respuesta del Apps Script es { translatedText: "..." }
-      if (response.data && response.data.translatedText) {
-          return response.data.translatedText;
-      }
-      
-      // Si el script devuelve un error, usamos el texto original
-      if (response.data && response.data.error) {
-           throw new Error(`Error en el Script: ${response.data.error}`);
-      }
-      
-      return text; // Fallback al texto original
-      
-    } catch (error) {
-      console.error("Error al traducir (se mostrará el texto original):", error.message);
-      Alert.alert("Error de Traducción", "No se pudo conectar al servicio de traducción. Se mostrará el texto original.");
-      setTranslationLoading(false);
-      return text; // Devolvemos el texto original en caso de cualquier fallo
-    }
-  };
-
-
-  // --- Función para Cargar Detalles y Traducir ---
-  const fetchGameDetails = async () => {
-    try {
-      setLoading(true);
-      const DETAILS_URL = `https://api.rawg.io/api/games/${game.id}?key=${RAWG_API_KEY}`;
-      
-      const response = await axios.get(DETAILS_URL);
-      
-      const descriptionEnglish = response.data.description_raw || response.data.description || "Sinopsis no disponible.";
-
-      // 1. Llamamos a la función de traducción
-      const descriptionToDisplay = await translateText(descriptionEnglish);
-
-      setDetailedGame({
-        ...game,
-        description: descriptionToDisplay,
-      });
-      
-    } catch (error) {
-      console.error("Error al cargar detalles de RAWG:", error);
-      Alert.alert("Error de API", "No se pudieron cargar los detalles completos del juego.");
-      setDetailedGame({
-          ...game,
-          description: "Error: No se pudo cargar la sinopsis. Revise su clave API o conexión a internet."
-      });
-    } finally {
-      setLoading(false);
-    }
-  };
-
-
-  // --- Lógica de Favoritos (Sin cambios) ---
-  const loadFavorites = async () => {
-    try {
-      const jsonValue = await AsyncStorage.getItem("@favorites");
-      const data = jsonValue != null ? JSON.parse(jsonValue) : [];
-      setFavorites(data);
-      setIsFavorite(data.some((g) => g.id === game.id));
-    } catch (e) {
-      console.log(e);
-    }
-  };
-
-  const toggleFavorite = async () => {
-    try {
-      let newFavorites;
-      if (isFavorite) {
-        newFavorites = favorites.filter((g) => g.id !== game.id);
-        Alert.alert("Eliminado", `${game.title} se ha eliminado de favoritos 😢`);
-      } else {
-        newFavorites = [...favorites, detailedGame || game]; 
-        Alert.alert("Agregado", `${game.title} agregado a favoritos ⭐`);
-      }
-
-      setFavorites(newFavorites);
-      setIsFavorite(!isFavorite);
-      await AsyncStorage.setItem("@favorites", JSON.stringify(newFavorites));
-
-    } catch (e) {
-      console.log(e);
-    }
-  };
-
-  
-  if (loading || !detailedGame) {
     return (
-      <View style={styles.loadingContainer}>
-        <ActivityIndicator size="large" color="#4c8bf5" />
-        <Text style={styles.loadingText}>
-            {translationLoading ? "Traduciendo sinopsis al español..." : "Cargando sinopsis..."}
-        </Text>
-      </View>
+        <View style={styles.reviewCard}>
+            <View style={styles.reviewHeader}>
+                <Text style={styles.reviewAuthor}>{review.author}</Text>
+                {renderStars(review.rating)}
+            </View>
+            <Text style={styles.reviewText}>{review.text}</Text>
+        </View>
     );
-  }
+};
 
-  return (
-    <ScrollView style={styles.container}>
-      <Image source={{ uri: detailedGame.image }} style={styles.image} />
+export default function DetailsScreen({ route, navigation }) {
+    const { game } = route.params;
 
-      <View style={styles.content}>
-        <Text style={styles.title}>{detailedGame.title}</Text>
-        <Text style={styles.sub}>
-          🎮 {detailedGame.platform}   |   📅 {detailedGame.year}
-        </Text>
-        <Text style={styles.sub}>📂 {detailedGame.genre}</Text>
+    const [gameDetails, setGameDetails] = useState(null);
+    const [reviews, setReviews] = useState([]);
+    const [isLoading, setIsLoading] = useState(true);
 
-        <Text style={styles.description}>{detailedGame.description}</Text>
+    const generateDynamicReviews = (gameTitle) => {
+        const adjectives = ["impresionante", "emocionante", "mediocre", "innovador", "divertido", "decepcionante", "perfecto", "aceptable", "original"];
+        const nouns = ["historia", "jugabilidad", "gráficos", "diseño de niveles", "música", "optimización", "dificultad"];
+        const authors = ["FanaticGamer", "ProReviewer", "CasualPlayer", "MegaCritico", "SinopsisUser", "BetaTester", "PlayerX"];
 
-        <TouchableOpacity 
-            style={[styles.button, isFavorite ? styles.removeButton : styles.addButton]} 
-            onPress={toggleFavorite}
-        >
-          <Text style={styles.buttonText}>
-            {isFavorite ? "Remover de Favoritos ❌" : "Agregar a Favoritos ⭐"}
-          </Text>
-        </TouchableOpacity>
-      </View>
-    </ScrollView>
-  );
+        const generateReview = (id) => {
+            const author = authors[Math.floor(Math.random() * authors.length)] + id;
+            const rating = Math.floor(Math.random() * 5) + 1;
+            const adj = adjectives[Math.floor(Math.random() * adjectives.length)];
+            const noun = nouns[Math.floor(Math.random() * nouns.length)];
+
+            let text = `La ${noun} de ${gameTitle} es ${adj}. `;
+            if (rating >= 4) {
+                text += "¡Totalmente recomendado!";
+            } else if (rating === 3) {
+                text += "Es decente, pero podría mejorar.";
+            } else {
+                text += "Le faltan detalles importantes para destacar.";
+            }
+
+            return { id, author, rating, text };
+        };
+
+        const reviewCount = Math.floor(Math.random() * 4) + 3;
+        const newReviews = Array.from({ length: reviewCount }, (_, i) => generateReview(i + 1));
+        setReviews(newReviews);
+    };
+
+    const fetchGameDetails = async () => {
+        try {
+            const response = await fetch(`https://api.rawg.io/api/games/${game.id}?key=${RAWG_API_KEY}`);
+            const data = await response.json();
+
+            setGameDetails({
+                ...game,
+                description: data.description_raw || "Sinopsis no disponible.",
+                releaseDate: data.released,
+            });
+
+            generateDynamicReviews(data.name || game.title);
+
+        } catch (error) {
+            console.error("Error al obtener detalles:", error);
+            setGameDetails(game);
+            generateDynamicReviews(game.title);
+        } finally {
+            setIsLoading(false);
+        }
+    };
+
+    useEffect(() => {
+        navigation.setOptions({ title: game.title || "Detalles del Juego" });
+        fetchGameDetails();
+    }, [game.id]);
+
+    if (isLoading) {
+        return (
+            <View style={styles.loadingContainer}>
+                <ActivityIndicator size="large" color="#4c8bf5" />
+                <Text style={styles.loadingText}>Cargando sinopsis...</Text>
+            </View>
+        );
+    }
+    return (
+        <ScrollView style={styles.container}>
+            {gameDetails.image && (
+                <Image
+                    source={{ uri: gameDetails.image }}
+                    style={styles.imageHeader}
+                />
+            )}
+
+            <View style={styles.content}>
+                <Text style={styles.gameTitle}>{gameDetails.title}</Text>
+
+                <Text style={styles.sectionTitle}>Sinopsis</Text>
+                <View style={styles.divider} />
+
+                <Text style={styles.descriptionText}>{gameDetails.description}</Text>
+
+                <Text style={styles.sectionTitle}>Reseñas de la Comunidad</Text>
+                <View style={styles.divider} />
+
+                <FlatList
+                    data={reviews}
+                    renderItem={({ item }) => <ReviewCard review={item} />}
+                    keyExtractor={(item) => item.id.toString()}
+                    horizontal={true}
+                    showsHorizontalScrollIndicator={false}
+                    contentContainerStyle={styles.reviewsListContainer}
+                />
+
+                <TouchableOpacity
+                    style={styles.favButton}
+                    onPress={async () => {
+                        try {
+                            const jsonValue = await AsyncStorage.getItem("@favorites");
+                            const favorites = jsonValue != null ? JSON.parse(jsonValue) : [];
+
+                            const exists = favorites.some(f => f.id === gameDetails.id);
+                            if (!exists) {
+                                favorites.push(gameDetails);
+                                await AsyncStorage.setItem("@favorites", JSON.stringify(favorites));
+                            }
+
+                            alert("Agregado a favoritos");
+                        } catch (e) {
+                            console.log(e);
+                            alert("No se pudo guardar");
+                        }
+                    }}
+                >
+                    <Text style={styles.favButtonText}>⭐ Agregar a Favoritos</Text>
+                </TouchableOpacity>
+
+            </View>
+        </ScrollView>
+    );
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: "#000" },
-  loadingContainer: { flex: 1, justifyContent: "center", alignItems: "center", backgroundColor: "black" },
-  loadingText: { color: "white", marginTop: 10, fontSize: 16 },
-  image: {
-    width: "100%",
-    height: 250,
-  },
-  content: { padding: 15 },
-  title: {
-    color: "white",
-    fontSize: 26,
-    fontWeight: "bold",
-    marginBottom: 5,
-  },
-  sub: {
-    color: "#bbb",
-    fontSize: 14,
-    marginBottom: 5,
-  },
-  description: {
-    color: "white",
-    fontSize: 16,
-    marginVertical: 15,
-    lineHeight: 22,
-  },
-  addButton: {
-    backgroundColor: "#4c8bf5",
-    padding: 15,
-    borderRadius: 10,
-    marginTop: 10,
-  },
-  removeButton: {
-    backgroundColor: "#d9534f",
-    padding: 15,
-    borderRadius: 10,
-    marginTop: 10,
-  },
-  buttonText: {
-    color: "white",
-    textAlign: "center",
-    fontWeight: "bold",
-    fontSize: 16,
-  },
+    container: {
+        flex: 1,
+        backgroundColor: '#1e1e1e',
+    },
+    loadingContainer: {
+        flex: 1,
+        justifyContent: 'center',
+        alignItems: 'center',
+        backgroundColor: '#1e1e1e',
+    },
+    loadingText: {
+        color: 'white',
+        marginTop: 10,
+    },
+    imageHeader: {
+        width: width,
+        height: width * 0.6,
+        resizeMode: 'cover',
+    },
+    content: {
+        padding: 15,
+    },
+    gameTitle: {
+        fontSize: 32,
+        fontWeight: 'bold',
+        color: '#FFFFFF',
+        marginBottom: 20,
+    },
+    sectionTitle: {
+        fontSize: 24,
+        fontWeight: 'bold',
+        color: '#4c8bf5',
+        marginTop: 15,
+    },
+    divider: {
+        height: 2,
+        backgroundColor: '#333333',
+        marginVertical: 10,
+        width: '100%',
+    },
+    descriptionText: {
+        fontSize: 16,
+        color: '#CCCCCC',
+        lineHeight: 24,
+        marginBottom: 20,
+    },
+    reviewCard: {
+        backgroundColor: '#282828',
+        borderRadius: 10,
+        padding: 15,
+        marginRight: 15,
+        width: width * 0.8,
+        minHeight: 150,
+        borderLeftWidth: 3,
+        borderLeftColor: '#4CAF50',
+    },
+    reviewHeader: {
+        flexDirection: 'row',
+        justifyContent: 'space-between',
+        marginBottom: 10,
+    },
+    reviewAuthor: {
+        fontWeight: 'bold',
+        color: 'white',
+        fontSize: 16,
+    },
+    reviewText: {
+        color: '#CCCCCC',
+        fontSize: 14,
+    },
+    reviewsListContainer: {
+        paddingVertical: 10,
+        paddingRight: 15,
+    },
+
+    favButton: {
+        backgroundColor: "#4c8bf5",
+        paddingVertical: 12,
+        borderRadius: 10,
+        marginTop: 25,
+        alignItems: "center",
+    },
+    favButtonText: {
+        color: "white",
+        fontSize: 18,
+        fontWeight: "bold",
+    },
 });
